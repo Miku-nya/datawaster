@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Waster - GitHub Pages Edition</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 2rem; background: #0d1117; color: #c9d1d9; max-width: 600px; margin: 0 auto;}
+        h1 { color: #58a6ff; }
+        .panel { background: #161b22; padding: 30px; border-radius: 8px; border: 1px solid #30363d; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        button { padding: 12px 24px; font-size: 16px; cursor: pointer; background: #238636; color: white; border: none; border-radius: 6px; font-weight: bold; margin-right: 10px; transition: background 0.3s;}
+        button:hover { background: #2ea043; }
+        button:disabled { background: #21262d; cursor: not-allowed; color: #8b949e; border: 1px solid #30363d; }
+        .stats { margin-top: 20px; font-family: monospace; font-size: 1.1em; color: #8b949e; }
+        .highlight { color: #58a6ff; font-weight: bold; }
+        .warning { color: #ff7b72; font-size: 0.9em; margin-top: 15px; border-left: 3px solid #ff7b72; padding-left: 10px;}
+    </style>
+</head>
+<body>
+    <div class="panel">
+        <h1>Data Waster (Static Version)</h1>
+        <p>Эта версия оптимизирована специально для хостинга на <b>GitHub Pages (github.io)</b>. Ей не нужен бэкенд.</p>
+        
+        <p>Доступно потоков: <b class="highlight" id="threads-display"></b></p>
+        
+        <div style="margin: 25px 0;">
+            <button id="start-btn">Начать сжигание трафика (Upload)</button>
+            <button id="stop-btn" disabled>Остановить</button>
+        </div>
+        
+        <div class="stats">
+            Статус: <span id="status">Ожидание...</span>
+        </div>
+        
+        <div class="warning">
+            <b>Как это работает на GitHub Pages:</b> Скрипт использует Web Workers для отправки POST-запросов к самому себе (текущей странице). GitHub отклонит их (ошибка 405), но браузер всё равно <i>потратит исходящий трафик</i> на попытку загрузки данных.
+        </div>
+    </div>
+
+    <script>
+        const threads = navigator.hardwareConcurrency || 4;
+        document.getElementById('threads-display').innerText = threads;
+        
+        let workers = [];
+        
+        document.getElementById('start-btn').onclick = () => {
+            document.getElementById('start-btn').disabled = true;
+            document.getElementById('stop-btn').disabled = false;
+            document.getElementById('status').innerText = 'Генерация POST-запросов в ' + threads + ' потоков...';
+            document.getElementById('status').style.color = '#ff7b72';
+            
+            // Отправляем данные на текущий URL страницы
+            const targetUrl = window.location.href; 
+            
+            for (let i = 0; i < threads; i++) {
+                const worker = new Worker('worker.js');
+                // Отправляем чанки по 2 МБ
+                worker.postMessage({ targetUrl: targetUrl, chunkSize: 2 * 1024 * 1024, mode: 'upload' }); 
+                workers.push(worker);
+            }
+        };
+        
+        document.getElementById('stop-btn').onclick = () => {
+            workers.forEach(w => w.terminate());
+            workers = [];
+            document.getElementById('start-btn').disabled = false;
+            document.getElementById('stop-btn').disabled = true;
+            document.getElementById('status').innerText = 'Остановлено';
+            document.getElementById('status').style.color = '#8b949e';
+        };
+    </script>
+</body>
+</html>
